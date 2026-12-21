@@ -276,16 +276,17 @@
       ),
     )
     if (dirs.size) return dirs.size === 1 ? [...dirs][0] : ''
-    const pane = target.closest(
-      '.trim-os__drag-and-drop--receiver:not(.trim-os__file-manager--item)',
-    )
-    const path = hints.get(pane)
-    if (
-      path &&
-      pane?.parentElement &&
-      findText(path.split('/').pop(), pane.parentElement)
-    )
-      return path
+    // fnOS can replace both the drop receiver and its toolbar on navigation.
+    // Match only a shared ancestor containing a single file view, and require
+    // the newly visible directory name in the header of that same view.
+    for (const pane of filePanes(target)) {
+      const hint = hints.get(pane)
+      if (!hint || !hint.active) continue
+      const crumb = folderLabel(pane, hint.path, target)
+      if (!crumb || (hint.crumb && crumb !== hint.crumb)) continue
+      hint.crumb = crumb
+      return hint.path
+    }
     return ''
   }
   function clean(p) {
@@ -297,22 +298,70 @@
       return ''
     return p.startsWith('/') ? p : '/' + p
   }
-  // Remember folder navigation only within its own file view, including entry into an empty folder.
+  function* filePanes(el) {
+    let count = 0
+    for (
+      let p = el.parentElement;
+      p && p !== document.body;
+      p = p.parentElement
+    ) {
+      const fields = p.querySelectorAll(
+        'input[placeholder*="搜索"],input[placeholder*="Search"],input[aria-label="搜索"],input[aria-label="Search"]',
+      )
+      const tools =
+        fields.length ||
+        [...p.querySelectorAll('button')].filter(
+          (b) =>
+            /^(新建文件夹|New folder)$/i.test(b.textContent.trim()) &&
+            !b.closest('.trim-os__drag-and-drop--receiver'),
+        ).length
+      if (tools > 1) return
+      if (tools === 1) {
+        yield p
+        if (++count === 5) return
+      }
+    }
+  }
+  function folderLabel(pane, path, target) {
+    const leaf = path.split('/').pop()
+    const walker = document.createTreeWalker(pane, NodeFilter.SHOW_TEXT)
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (t.textContent.trim() !== leaf) continue
+      const el = t.parentElement
+      if (!el || el.closest(rowSelector + ',.shadow-dropdown') || !visible(el))
+        continue
+      if (el.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)
+        return el
+    }
+    return null
+  }
   const hints = new WeakMap()
-  document.addEventListener(
-    'dblclick',
-    (e) => {
-      if (!e.isTrusted || !(e.target instanceof Element)) return
-      const directory = e.target.closest(
-        '.trim-os__file-manager--dir[data-path]',
-      )
-      const view = directory?.closest(
-        '.trim-os__drag-and-drop--receiver:not(.trim-os__file-manager--item)',
-      )
-      if (view) hints.set(view, clean(directory.dataset.path))
-    },
-    true,
-  )
+  function rememberFolder(e) {
+    if (!e.isTrusted || e.button !== 0 || !(e.target instanceof Element)) return
+    const directory = e.target.closest('.trim-os__file-manager--dir[data-path]')
+    if (directory) {
+      const path = clean(directory.dataset.path)
+      const hint = { path, active: true }
+      for (const pane of filePanes(directory)) {
+        const previous = hints.get(pane)
+        if (previous) previous.active = false
+        if (path && !folderLabel(pane, path, directory)) hints.set(pane, hint)
+      }
+      return
+    }
+    if (e.target.closest('.shadow-dropdown,[data-inkpad-dialog]')) return
+    for (let el = e.target; el; el = el.parentElement) {
+      const hint = hints.get(el)
+      if (!hint) continue
+      if (!e.target.closest('.trim-os__drag-and-drop--receiver'))
+        hint.active = false
+      break
+    }
+  }
+  // Some desktop configurations open on a single click and remove the row
+  // before a dblclick can reach document.
+  document.addEventListener('pointerdown', rememberFolder, true)
+  document.addEventListener('click', rememberFolder, true)
   let epoch = 0
   document.addEventListener(
     'contextmenu',

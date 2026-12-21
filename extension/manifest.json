@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "墨页 · 飞牛右键新建",
-  "version": "1.1.1",
+  "version": "1.1.5",
   "description": "自动识别飞牛 fnOS 网页文件管理器，在当前文件夹右键新建文件。支持内网 IP、域名和自定义端口。",
   "icons": {
     "128": "icon.png"

@@ -110,6 +110,34 @@ const assert = require('node:assert/strict')
     await blank()
     await p.waitForTimeout(150)
     assert.equal(await button.count(), 0)
+    await p.setContent(`
+      <section><article><header><span>home</span><input placeholder="搜索"></header>
+        <div class="trim-os__drag-and-drop--receiver">
+          <div class="trim-os__file-manager--item trim-os__file-manager--dir" data-path="vol2/demo/empty">empty</div>
+        </div>
+      </article></section>
+      <section><article><header><span>empty</span><input placeholder="搜索"></header>
+        <main class="trim-os__drag-and-drop--receiver" style="height:120px"></main>
+      </article></section>
+      <div class="shadow-dropdown"><div class="my-super-tight"><span>新建文件夹</span></div></div>`)
+    await p.addScriptTag({ path: 'extension/menu.js' })
+    await p.locator('[data-path]').dblclick()
+    await p.evaluate(() => {
+      document.querySelector('header span').textContent = 'empty'
+      const article = document.querySelector('article')
+      article.replaceWith(article.cloneNode(true))
+      document.querySelector('article > div').outerHTML =
+        '<main class="trim-os__drag-and-drop--receiver" style="height:120px"></main>'
+    })
+    const emptyMenu = async (i, path) => {
+      await p.locator('main').nth(i).click({ button: 'right' })
+      await button.waitFor()
+      assert.match(await button.getAttribute('title'), path)
+    }
+    await emptyMenu(0, new RegExp('^/vol2/demo/empty$'))
+    await emptyMenu(1, /选择保存目录/)
+    await p.locator('header span').first().click()
+    await emptyMenu(0, /选择保存目录/)
     for (const root of [
       'http://192.0.2.25:5666',
       'https://nas.local:8443',
