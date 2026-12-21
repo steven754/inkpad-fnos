@@ -1,14 +1,21 @@
 {
   "manifest_version": 3,
   "name": "墨页 · 飞牛右键新建",
-  "version": "1.0.0",
-  "description": "在指定飞牛网页文件管理器的菜单中添加新建文件，交给墨页编辑器确认保存位置。",
-  "icons": { "128": "icon.png" },
-  "action": {
-    "default_title": "在当前飞牛站点启用或关闭墨页右键菜单",
-    "default_icon": "icon.png"
+  "version": "1.1.1",
+  "description": "自动识别飞牛 fnOS 网页文件管理器，在当前文件夹右键新建文件。支持内网 IP、域名和自定义端口。",
+  "icons": {
+    "128": "icon.png"
   },
-  "background": { "service_worker": "worker.js" },
-  "permissions": ["activeTab", "scripting", "storage"],
-  "optional_host_permissions": ["https://*/*", "http://*/*"]
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "menu.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
 }

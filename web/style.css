@@ -664,3 +664,15 @@ footer button {
     padding: 0 5px;
   }
 }
+.destination {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  max-height: 6em;
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--side);
+  padding: 9px 12px;
+  font-size: 13px;
+  user-select: text;
+}

@@ -22,7 +22,10 @@ const { chromium } = require('playwright-core'),
         part = url.pathname.replace('/app/inkpad', '')
       if (part != '/api')
         return r.fulfill({
-          path: path.resolve('server/dist', part.slice(1) || 'index.html'),
+          path: path.resolve(
+            'server/dist',
+            part === '/edit' ? 'index.html' : part.slice(1) || 'index.html',
+          ),
         })
       const { op, path: file, content } = req.postDataJSON(),
         name = file?.split('/').pop()
@@ -82,6 +85,19 @@ const { chromium } = require('playwright-core'),
     await p.locator('.files').getByText('README.md').click()
     await click('预览')
     await p.locator('article h1').waitFor()
+    for (const [name, mode] of [
+      ['hello.txt', '纯文本'],
+      ['demo.yaml', '代码'],
+      ['config.json', '代码'],
+    ]) {
+      await p.goto(
+        'https://fnos.test/app/inkpad/edit?path=' +
+          encodeURIComponent(root + '/' + name),
+      )
+      await p.locator('.tabs .active').waitFor()
+      assert.equal((await p.locator('.segments .on').innerText()).trim(), mode)
+      assert.equal((await p.locator('.tabs .active').innerText()).trim(), name)
+    }
     console.log('browser: PASS')
   } finally {
     await b.close()

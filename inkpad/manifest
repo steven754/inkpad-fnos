@@ -1,5 +1,5 @@
 appname=inkpad
-version=1.0.0
+version=1.1.0
 display_name=墨页编辑器
 desc=在授权目录内新建任意后缀的文件，支持纯文本、代码高亮、JSON 和 YAML 校验、Markdown 预览与多标签编辑。
 platform=x86
@@ -12,3 +12,4 @@ os_min_version=1.2.0401
 micro_app=true
 ctl_stop=true
 checkport=false
+changelog=统一墨页打开方式，自动识别文件类型。缺少文件授权时申请对单个文件的访问权限，确认后重试打开。

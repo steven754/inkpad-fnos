@@ -7,7 +7,7 @@ import {
   onMounted,
   nextTick,
   onBeforeUnmount,
-} from 'vue'
+} from 'vue';
 import {
   FilePlus2,
   FolderOpen,
@@ -47,10 +47,11 @@ import {
   LetterText,
   Keyboard,
   Ellipsis,
-} from 'lucide-vue-next'
-import { undo, redo } from '@codemirror/commands'
-import { build, configure, search, jump } from './editor'
-import { fileAPI, pick } from './bridge'
+} from 'lucide-vue-next';
+import { undo, redo } from '@codemirror/commands';
+import { build, configure, search, jump } from './editor';
+import { fileAPI, pick, requestAccess } from './bridge';
+import { targetPath, covered, authorizeTarget, readWithGrant } from './target';
 import {
   decode,
   encode,
@@ -59,9 +60,9 @@ import {
   languages,
   problems,
   samples,
-} from './formats'
-import { marked } from 'marked'
-import DOMPurify from 'dompurify'
+} from './formats';
+import { marked } from 'marked';
+import DOMPurify from 'dompurify';
 
 const roots = ref([]),
   folder = ref(''),
@@ -77,22 +78,21 @@ const roots = ref([]),
   filename = ref(),
   area = ref(),
   more = ref(false),
-  pending = ref(''),
-  saving = ref(false)
+  saving = ref(false);
 const tabs = ref([]),
   id = ref(0),
   active = computed(() => tabs.value.find((t) => t.id === id.value)),
   views = new Map(),
-  view = () => views.get(id.value)
+  view = () => views.get(id.value);
 const dark = ref(
     localStorage.getItem('ink-theme')
       ? localStorage.getItem('ink-theme') === 'dark'
       : matchMedia('(prefers-color-scheme: dark)').matches,
   ),
   wrap = ref(true),
-  size = ref(14)
+  size = ref(14);
 const base = (p) => p.split('/').pop(),
-  parent = (p) => p.slice(0, p.lastIndexOf('/'))
+  parent = (p) => p.slice(0, p.lastIndexOf('/'));
 const icon = (p) =>
   ({
     JSON: FileJson,
@@ -101,8 +101,8 @@ const icon = (p) =>
     INI: FileCog,
     Text: FileText,
     Markdown: NotebookPen,
-  })[detect(p)] || FileCode2
-const kind = (p) => (detect(p) === 'Text' ? '文本' : detect(p))
+  })[detect(p)] || FileCode2;
+const kind = (p) => (detect(p) === 'Text' ? '文本' : detect(p));
 const list = computed(() =>
   entries.value
     .filter((e) => e.name.toLowerCase().includes(filter.value.toLowerCase()))
@@ -111,16 +111,16 @@ const list = computed(() =>
         Number(b.dir) - Number(a.dir) ||
         a.name.localeCompare(b.name, 'zh', { numeric: true }),
     ),
-)
+);
 const root = computed(
   () =>
     roots.value
       .filter((r) => folder.value === r || folder.value.startsWith(r + '/'))
       .sort((a, b) => b.length - a.length)[0],
-)
+);
 const preview = computed(() => {
-  const t = active.value
-  if (!t?.preview) return ''
+  const t = active.value;
+  if (!t?.preview) return '';
   return DOMPurify.sanitize(marked.parse(t.text), {
     FORBID_TAGS: [
       'img',
@@ -135,94 +135,94 @@ const preview = computed(() => {
       'math',
     ],
     FORBID_ATTR: ['style', 'href', 'src', 'srcset'],
-  })
-})
+  });
+});
 let serial = 0,
   timer,
-  gen = 0
+  gen = 0;
 function notice(s) {
-  toast.value = s
-  clearTimeout(timer)
-  timer = setTimeout(() => (toast.value = ''), 2500)
+  toast.value = s;
+  clearTimeout(timer);
+  timer = setTimeout(() => (toast.value = ''), 2500);
 }
 async function guard(fn) {
-  busy.value++
-  err.value = ''
+  busy.value++;
+  err.value = '';
   try {
-    return await fn()
+    return await fn();
   } catch (e) {
-    err.value = e.message || '操作失败'
+    err.value = e.message || '操作失败';
   } finally {
-    busy.value--
+    busy.value--;
   }
 }
 function closeMenu() {
-  ctx.value = null
-  more.value = false
+  ctx.value = null;
+  more.value = false;
 }
 function menu(e, target = folder.value, file = '') {
-  e.preventDefault()
-  e.stopPropagation()
+  e.preventDefault();
+  e.stopPropagation();
   ctx.value = {
     x: Math.max(0, Math.min(e.clientX, innerWidth - 194)),
     y: Math.max(0, Math.min(e.clientY, innerHeight - 212)),
     target,
     file,
-  }
+  };
 }
 async function browse(p) {
-  const n = ++gen
+  const n = ++gen;
   if (!p) {
-    folder.value = ''
-    entries.value = []
-    filter.value = ''
-    return
+    folder.value = '';
+    entries.value = [];
+    filter.value = '';
+    return;
   }
   await guard(async () => {
-    const l = await fileAPI('list', p)
-    if (n !== gen) return
-    entries.value = l
-    folder.value = p
-    filter.value = ''
-  })
+    const l = await fileAPI('list', p);
+    if (n !== gen) return;
+    entries.value = l;
+    folder.value = p;
+    filter.value = '';
+  });
 }
 async function reload() {
   await guard(async () => {
-    roots.value = await fileAPI('roots')
+    roots.value = await fileAPI('roots');
     if (
       folder.value &&
       !roots.value.some(
         (r) => folder.value === r || folder.value.startsWith(r + '/'),
       )
     )
-      await browse('')
-    if (!folder.value && roots.value.length === 1) await browse(roots.value[0])
-  })
+      await browse('');
+    if (!folder.value && roots.value.length === 1) await browse(roots.value[0]);
+  });
 }
 async function choose(dir) {
   return guard(async () => {
-    const p = await pick(dir)
-    if (!p) return
+    const p = await pick(dir);
+    if (!p) return;
     if (dir) {
-      await reload()
-      await browse(p)
-      return p
+      await reload();
+      await browse(p);
+      return p;
     }
-    await openFile(p)
-  })
+    await openFile(p);
+  });
 }
 function switchTab(t) {
-  id.value = t.id
-  for (let [k, v] of views) v.dom.parentElement.hidden = k !== t.id
-  applySettings()
+  id.value = t.id;
+  for (let [k, v] of views) v.dom.parentElement.hidden = k !== t.id;
+  applySettings();
   nextTick(() => {
-    view()?.requestMeasure()
-    view()?.focus()
-  })
+    view()?.requestMeasure();
+    view()?.focus();
+  });
 }
 function applySettings() {
-  const t = active.value
-  if (t && view()) configure(view(), t, dark.value, wrap.value, size.value)
+  const t = active.value;
+  if (t && view()) configure(view(), t, dark.value, wrap.value, size.value);
 }
 watch(
   () => [
@@ -234,11 +234,11 @@ watch(
     size.value,
   ],
   applySettings,
-)
-watch(dark, (x) => localStorage.setItem('ink-theme', x ? 'dark' : 'light'))
+);
+watch(dark, (x) => localStorage.setItem('ink-theme', x ? 'dark' : 'light'));
 function addTab(path, payload, plain) {
   const name = base(path),
-    doc = decode(payload.content)
+    doc = decode(payload.content);
   const t = reactive({
     id: ++serial,
     name,
@@ -256,85 +256,91 @@ function addTab(path, payload, plain) {
     col: 1,
     checks: [],
     bytes: new TextEncoder().encode(payload.content).length,
-  })
-  tabs.value.push(t)
-  let wait
+  });
+  tabs.value.push(t);
+  let wait;
   function validate() {
-    t.checks = t.text.length < 1000000 ? problems(t.lang, t.text) : []
-    t.bytes = new TextEncoder().encode(encode(t)).length
+    t.checks = t.text.length < 1000000 ? problems(t.lang, t.text) : [];
+    t.bytes = new TextEncoder().encode(encode(t)).length;
   }
-  const pane = document.createElement('div')
-  pane.className = 'editor-pane'
-  area.value.appendChild(pane)
+  const pane = document.createElement('div');
+  pane.className = 'editor-pane';
+  area.value.appendChild(pane);
   const v = build(t, pane, (v, changed) => {
     let pos = v.state.selection.main.head,
-      l = v.state.doc.lineAt(pos)
-    t.line = l.number
-    t.col = pos - l.from + 1
+      l = v.state.doc.lineAt(pos);
+    t.line = l.number;
+    t.col = pos - l.from + 1;
     if (changed) {
-      t.text = v.state.doc.toString()
-      t.dirty = t.text !== t.saved
-      clearTimeout(wait)
-      wait = setTimeout(validate, 410)
+      t.text = v.state.doc.toString();
+      t.dirty = t.text !== t.saved;
+      clearTimeout(wait);
+      wait = setTimeout(validate, 410);
     }
-  })
-  const stop = watch(() => t.lang, validate)
-  validate()
+  });
+  const stop = watch(() => t.lang, validate);
+  validate();
   t.dispose = () => {
-    stop()
-    clearTimeout(wait)
-    v.destroy()
-    pane.remove()
-  }
-  views.set(t.id, v)
-  switchTab(t)
+    stop();
+    clearTimeout(wait);
+    v.destroy();
+    pane.remove();
+  };
+  views.set(t.id, v);
+  switchTab(t);
 }
 async function openFile(path, plain) {
-  const t = tabs.value.find((t) => t.path === path)
+  const t = tabs.value.find((t) => t.path === path);
   if (t) {
-    if (plain !== undefined) t.plain = plain
-    switchTab(t)
-    return
+    if (plain !== undefined) t.plain = plain;
+    switchTab(t);
+    return;
   }
   await guard(async () => {
-    let r = await fileAPI('read', path)
-    if (!tabs.value.some((t) => t.path === path)) addTab(path, r, plain)
-  })
+    const r = await readWithGrant(
+      path,
+      (p) => fileAPI('read', p),
+      requestAccess,
+    );
+    if (!tabs.value.some((t) => t.path === path)) addTab(path, r, plain);
+  });
 }
 function removeTab(t, force = false) {
   if (t.dirty && !force && !confirm('关闭「' + t.name + '」并放弃未保存内容？'))
-    return
-  const i = tabs.value.indexOf(t)
-  t.dispose()
-  views.delete(t.id)
-  tabs.value.splice(i, 1)
+    return;
+  const i = tabs.value.indexOf(t);
+  t.dispose();
+  views.delete(t.id);
+  tabs.value.splice(i, 1);
   if (id.value === t.id && tabs.value.length)
-    switchTab(tabs.value[Math.min(i, tabs.value.length - 1)])
-  if (!tabs.value.length) id.value = 0
+    switchTab(tabs.value[Math.min(i, tabs.value.length - 1)]);
+  if (!tabs.value.length) id.value = 0;
 }
 function promptFile(dir = folder.value, copy = false, index = 0) {
-  closeMenu()
-  err.value = ''
+  closeMenu();
+  err.value = '';
   Object.assign(form, {
     name: copy ? active.value.name : samples[index][1],
     dir,
     copy,
     index,
     source: copy ? encode(active.value) : '',
-    hint: pending.value,
-  })
-  pending.value = ''
-  dialog.value = 'new'
+    external: false,
+  });
+  dialog.value = 'new';
   nextTick(() => {
-    filename.value?.focus()
-    filename.value?.select()
-  })
+    filename.value?.focus();
+    filename.value?.select();
+  });
 }
+const needsGrant = computed(
+  () => !!form.dir && !covered(roots.value, form.dir),
+);
 async function create() {
-  if (saving.value) return
+  if (saving.value) return;
   if (!form.dir) {
-    err.value = '请先选择新文件的保存目录'
-    return
+    err.value = '请先选择新文件的保存目录';
+    return;
   }
   if (
     !form.name.trim() ||
@@ -343,92 +349,100 @@ async function create() {
     /[\/\x00-\x1F]/.test(form.name) ||
     new TextEncoder().encode(form.name).length > 255
   ) {
-    err.value = '请填写有效的文件名，不能包含斜杠或控制字符'
-    return
+    err.value = '请填写有效的文件名，不能包含斜杠或控制字符';
+    return;
   }
   const p = form.dir + '/' + form.name,
-    content = form.copy ? form.source : samples[form.index][2]
-  saving.value = true
+    content = form.copy ? form.source : samples[form.index][2];
+  saving.value = true;
   await guard(async () => {
-    const r = await fileAPI('create', p, { content })
-    dialog.value = ''
-    addTab(p, { ...r, content })
-    notice('已创建 ' + base(p))
-    await browse(parent(p))
-  })
-  saving.value = false
+    if (needsGrant.value) {
+      roots.value = await authorizeTarget(parent(p), requestAccess, () =>
+        fileAPI('roots'),
+      );
+      if (dialog.value !== 'new' || form.dir + '/' + form.name !== p) return;
+    }
+    const r = await fileAPI('create', p, { content });
+    dialog.value = '';
+    addTab(p, { ...r, content });
+    notice('已创建 ' + base(p));
+    await browse(parent(p));
+  });
+  saving.value = false;
 }
 async function save(t = active.value) {
-  if (!t || saving.value) return
-  if (!t.writable) return promptFile(folder.value, true)
-  if (!t.dirty) return notice('已是最新版本')
+  if (!t || saving.value) return;
+  if (!t.writable) return promptFile(folder.value, true);
+  if (!t.dirty) return notice('已是最新版本');
   if (
     t.mixed &&
     !confirm('文件混用了换行符。保存将按首行格式统一换行，是否继续？')
   )
-    return
+    return;
   if (
     !t.plain &&
     problems(t.lang, t.text).length &&
     !confirm('文件有语法错误，仍然保存？')
   )
-    return
-  saving.value = true
-  const saved = t.text
+    return;
+  saving.value = true;
+  const saved = t.text;
   await guard(async () => {
     const r = await fileAPI('save', t.path, {
       version: t.version,
       content: encode(t),
-    })
-    t.version = r.version
-    t.saved = saved
-    t.dirty = t.text !== saved
-    t.mixed = false
-    notice('已保存 ' + t.name)
-  })
-  saving.value = false
+    });
+    t.version = r.version;
+    t.saved = saved;
+    t.dirty = t.text !== saved;
+    t.mixed = false;
+    notice('已保存 ' + t.name);
+  });
+  saving.value = false;
 }
 async function format(compact = false) {
   const t = active.value,
     v = view(),
-    src = t.text
-  if (!t.writable) return
+    src = t.text;
+  if (!t.writable) return;
   await guard(async () => {
-    const text = await pretty(t.lang, src, t.indent, compact)
-    if (active.value !== t || t.text !== src) return
+    const text = await pretty(t.lang, src, t.indent, compact);
+    if (active.value !== t || t.text !== src) return;
     if (text !== src)
-      v.dispatch({ changes: { from: 0, to: v.state.doc.length, insert: text } })
-    v.focus()
-  })
+      v.dispatch({
+        changes: { from: 0, to: v.state.doc.length, insert: text },
+      });
+    v.focus();
+  });
 }
 function plain(on) {
-  active.value.plain = on
-  active.value.preview = false
+  active.value.plain = on;
+  active.value.preview = false;
 }
 function shortcut(e) {
   if (e.key === 'Escape') {
-    closeMenu()
-    dialog.value = ''
-    err.value = ''
-    return
+    closeMenu();
+    dialog.value = '';
+    err.value = '';
+    return;
   }
-  if (dialog.value || !(e.metaKey || e.ctrlKey)) return
-  const key = e.key.toLowerCase()
+  if (dialog.value || !(e.metaKey || e.ctrlKey)) return;
+  const key = e.key.toLowerCase();
   if (key === 's') {
-    e.preventDefault()
-    if (active.value) e.shiftKey ? promptFile(folder.value, true) : save()
+    e.preventDefault();
+    if (active.value) e.shiftKey ? promptFile(folder.value, true) : save();
   }
   if (key === 'o') {
-    e.preventDefault()
-    choose(false)
+    e.preventDefault();
+    choose(false);
   }
   if (key === 'n') {
-    e.preventDefault()
-    promptFile()
+    e.preventDefault();
+    promptFile();
   }
   if (key === 'f' && view()) {
-    e.preventDefault()
-    search(view())
+    e.preventDefault();
+    search(view());
   }
 }
 function external(e) {
@@ -437,51 +451,34 @@ function external(e) {
     e.source !== parentWindow ||
     e.data?.type !== 'inkpad:new'
   )
-    return
-  const hint = String(e.data.folder || '').slice(0, 2048)
-  pending.value = hint
-  const matches = roots.value.filter(
-    (r) => r === hint || (!hint.includes('/') && base(r) === hint),
-  )
-  if (
-    hint.startsWith('/') &&
-    !hint.split('/').some((x) => x === '..' || x === '.') &&
-    roots.value.some((r) => hint.startsWith(r + '/'))
-  )
-    matches.splice(0, matches.length, hint)
-  promptFile(matches.length === 1 ? matches[0] : '')
+    return;
+  if (saving.value) return;
+  promptFile(targetPath(e.data.folder));
+  form.external = true;
 }
-const parentWindow = window.parent
-window.addEventListener('message', external)
+const parentWindow = window.parent;
+window.addEventListener('message', external);
 function unload(e) {
   if (tabs.value.some((t) => t.dirty)) {
-    e.preventDefault()
-    e.returnValue = ''
+    e.preventDefault();
+    e.returnValue = '';
   }
 }
 onMounted(async () => {
-  window.addEventListener('keydown', shortcut)
-  window.addEventListener('beforeunload', unload)
-  const p = new URLSearchParams(location.search).get('path')
-  await reload()
-  if (p)
-    await openFile(
-      p,
-      location.pathname.endsWith('/text')
-        ? true
-        : location.pathname.endsWith('/edit')
-          ? false
-          : undefined,
-    )
+  window.addEventListener('keydown', shortcut);
+  window.addEventListener('beforeunload', unload);
+  const p = new URLSearchParams(location.search).get('path');
+  await reload();
+  if (p) await openFile(p.startsWith('/') ? p : '/' + p);
   if (window.parent !== window)
-    window.parent.postMessage({ type: 'inkpad:ready' }, location.origin)
-})
+    window.parent.postMessage({ type: 'inkpad:ready' }, location.origin);
+});
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', shortcut)
-  window.removeEventListener('beforeunload', unload)
-  window.removeEventListener('message', external)
-  for (const t of tabs.value) t.dispose()
-})
+  window.removeEventListener('keydown', shortcut);
+  window.removeEventListener('beforeunload', unload);
+  window.removeEventListener('message', external);
+  for (const t of tabs.value) t.dispose();
+});
 </script>
 <template>
   <div class="shell" :class="{ dark, collapsed: !side }" @click="closeMenu">
@@ -634,14 +631,14 @@ onBeforeUnmount(() => {
             <button
               @click="
                 undo(view());
-                closeMenu()
+                closeMenu();
               "
             >
               <Undo2 />撤销</button
             ><button
               @click="
                 redo(view());
-                closeMenu()
+                closeMenu();
               "
             >
               <Redo2 />重做
@@ -649,7 +646,7 @@ onBeforeUnmount(() => {
             <button
               @click="
                 jump(view());
-                closeMenu()
+                closeMenu();
               "
             >
               <ArrowRight />跳转到行
@@ -658,7 +655,7 @@ onBeforeUnmount(() => {
               v-if="active.lang === 'JSON'"
               @click="
                 format(true);
-                closeMenu()
+                closeMenu();
               "
             >
               <ChevronsLeftRight />压缩 JSON
@@ -707,8 +704,7 @@ onBeforeUnmount(() => {
               >
                 <component :is="icon(s[1])" :class="detect(s[1])" />
                 <div>
-                  <b>{{ s[0] }}</b
-                  ><small>{{ s[1] }}</small>
+                  <b>{{ s[0] }}</b><small>{{ s[1] }}</small>
                 </div>
                 <ChevronRight class="chev" />
               </button>
@@ -727,7 +723,7 @@ onBeforeUnmount(() => {
                 },
                 scrollIntoView: true,
               });
-              view().focus()
+              view().focus();
             "
           >
             <AlertTriangle />{{ active.checks.length }} 处错误
@@ -752,12 +748,9 @@ onBeforeUnmount(() => {
       class="popup context"
       :style="{ left: ctx.x + 'px', top: ctx.y + 'px' }"
     >
-      <template v-if="ctx.file"
-        ><button @click="openFile(ctx.file, false)"><Code2 />用代码编辑</button
-        ><button @click="openFile(ctx.file, true)">
-          <AlignLeft />用纯文本编辑
-        </button></template
-      >
+      <button v-if="ctx.file" @click="openFile(ctx.file)">
+        <FileText />打开文件
+      </button>
       <button @click="promptFile(ctx.target)"><FilePlus2 />新建文件</button>
       <button @click="promptFile(ctx.target, false, 2)">
         <FileCog />新建 YAML
@@ -788,12 +781,15 @@ onBeforeUnmount(() => {
           <div class="grow"></div>
           <button type="button" @click="dialog = ''"><X /></button>
         </div>
-        <p v-if="form.hint">
-          文件管理器中的位置 · {{ form.hint }}，请核对目标目录。
-        </p>
         <label>保存位置</label>
         <div class="row">
-          <select v-model="form.dir">
+          <span
+            v-if="form.external && form.dir"
+            class="destination"
+            :title="form.dir"
+            >{{ form.dir }}</span
+          >
+          <select v-else v-model="form.dir" :disabled="saving">
             <option value="" disabled>选择已授权目录</option>
             <option
               v-for="p in new Set([...roots, ...(form.dir ? [form.dir] : [])])"
@@ -806,14 +802,20 @@ onBeforeUnmount(() => {
             type="button"
             @click="
               async () => {
-                const p = await choose(true)
-                if (p) form.dir = p
+                const p = await choose(true);
+                if (p) form.dir = p;
               }
             "
           >
-            <FolderOpen />浏览
+            <FolderOpen />{{ form.external && form.dir ? '更改' : '浏览' }}
           </button>
         </div>
+        <p v-if="needsGrant" class="hint">
+          首次写入时，飞牛会请你确认此目录的权限。
+        </p>
+        <p v-else-if="form.external && !form.dir" class="hint">
+          未能识别唯一的目录，请点浏览选择保存位置。
+        </p>
         <label>文件名</label
         ><input
           ref="filename"
@@ -835,7 +837,9 @@ onBeforeUnmount(() => {
         <div class="row end">
           <button type="button" @click="dialog = ''">取消</button
           ><button class="primary" :disabled="saving">
-            {{ form.copy ? '保存副本' : '创建并打开' }}
+            {{
+              needsGrant ? '授权并创建' : form.copy ? '保存副本' : '创建并打开'
+            }}
           </button>
         </div>
       </form>

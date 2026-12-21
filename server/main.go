@@ -356,6 +356,11 @@ func routes(sfs fs.FS) http.Handler {
 			if errors.Is(e, fs.ErrNotExist) {
 				msg = "目标不存在，请刷新后重试"
 			}
+			if q.Op == "read" && (errors.Is(e, denied) || errors.Is(e, fs.ErrPermission)) {
+				w.WriteHeader(http.StatusForbidden)
+				json.NewEncoder(w).Encode(data{"code": "FILE_ACCESS", "error": "需要获得此文件的读取权限"})
+				return
+			}
 			if errors.Is(e, conflict) {
 				w.WriteHeader(409)
 			} else {
