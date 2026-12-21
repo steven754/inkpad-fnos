@@ -1,0 +1,50 @@
+{
+  "name": "inkpad-fnos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build web --base=/app/inkpad/ --outDir=../server/dist --emptyOutDir",
+    "test": "node --test web/*.test.js",
+    "smoke": "node smoke.cjs && node menu.test.cjs"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-go": "^6.0.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-java": "^6.0.3",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/lang-php": "^6.0.2",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/lang-rust": "^6.0.2",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/lang-xml": "^6.1.0",
+    "@codemirror/lang-yaml": "^6.1.4",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/legacy-modes": "^6.5.5",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@codemirror/view": "^6.44.3",
+    "@trimjs/web-app": "^0.7.0",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "codemirror": "^6.0.2",
+    "dompurify": "^3.5.2",
+    "jsonc-parser": "^3.3.1",
+    "lucide-vue-next": "^0.577.0",
+    "marked": "^15.0.12",
+    "prettier": "^3.10.3",
+    "vite": "^6.4.6",
+    "vue": "^3.5.48",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

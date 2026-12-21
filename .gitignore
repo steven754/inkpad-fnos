@@ -1,0 +1,12 @@
+node_modules/
+server/dist/
+inkpad/app/inkpad
+build/
+*.fpk
+*.zip
+*.log
+*.pem
+*.key
+.env*
+.DS_Store
+deps.txt

@@ -1,0 +1,31 @@
+#!/bin/bash
+set -eu
+pidfile="$TRIM_PKGVAR/inkpad.pid"
+cd "$TRIM_APPDEST"
+running(){
+  test -s "$pidfile" || return 1
+  pid=$(cat "$pidfile")
+  [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && [[ $(cat "/proc/$pid/comm") == inkpad ]]
+}
+case "${1:-}" in
+start)
+  if running; then exit 0; fi
+  ./inkpad >> "$TRIM_PKGVAR/inkpad.log" 2>&1 </dev/null &
+  echo $! > "$pidfile"
+  for n in {1..40}; do
+    if running && test -S app.sock; then exit 0; fi
+    sleep 0.1
+  done
+  exit 1;;
+stop)
+  if running; then kill -TERM "$pid"; fi
+  for n in {1..70}; do
+    if ! running; then exit 0; fi
+    sleep 0.1
+  done
+  exit 1;;
+status)
+  if running && test -S app.sock; then exit 0; fi
+  exit 3;;
+*) exit 1;;
+esac
