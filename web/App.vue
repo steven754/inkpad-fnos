@@ -10,6 +10,7 @@ import {
 } from 'vue';
 import {
   FilePlus2,
+  Puzzle,
   FolderOpen,
   FolderPlus,
   Folder,
@@ -686,7 +687,11 @@ onBeforeUnmount(() => {
         </div>
         <div class="welcome" v-if="!active" @contextmenu="menu($event)">
           <div class="intro">
-            <div class="eyebrow"><span></span> INKPAD &nbsp; / &nbsp; fnOS</div>
+            <div class="eyebrow">
+              <span></span> INKPAD &nbsp; / &nbsp; fnOS
+              <a href="https://github.com/steven754/inkpad-fnos"
+                 target="_blank" rel="noopener noreferrer">开发者 steven754 ↗</a>
+            </div>
             <h1>从一个文件开始</h1>
             <p>打开 NAS 中的文本，或选择模板在授权目录内新建。</p>
             <div class="actions">
@@ -696,6 +701,28 @@ onBeforeUnmount(() => {
                 <FolderOpen />打开文件
               </button>
             </div>
+            <section class="extension" aria-label="文件管理器右键扩展">
+              <Puzzle aria-hidden="true" />
+              <div>
+                <strong>在飞牛文件管理器里右键新建文件</strong>
+                <p>电脑端 Chrome 需安装扩展。只在墨页内新建或编辑文件可跳过。</p>
+                <details>
+                  <summary>安装说明</summary>
+                  <ol>
+                    <li>将 ZIP 解压到固定文件夹，保留解压后的文件。</li>
+                    <li>在 Chrome 地址栏输入 <code>chrome://extensions/</code>，开启「开发者模式」。</li>
+                    <li>点「加载已解压的扩展程序」，选择含 <code>manifest.json</code> 的文件夹。</li>
+                    <li>扩展会申请所有网站访问权限，以支持不同的飞牛地址。确认权限后刷新飞牛网页，在文件夹空白处右键，选择「新建文件」。</li>
+                  </ol>
+                </details>
+              </div>
+              <a
+                href="https://github.com/steven754/inkpad-fnos/releases/download/v1.1.0/inkpad-menu-1.1.5.zip"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="从 GitHub 下载 inkpad-menu-1.1.5.zip"
+              ><FileDown aria-hidden="true" />下载扩展 1.1.5</a>
+            </section>
             <h4>常用模板</h4>
             <div class="templates">
               <button

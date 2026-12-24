@@ -1,6 +1,8 @@
 # 墨页编辑器 · Inkpad for fnOS
 
-**安装文件**　飞牛使用 `.fpk`，Chrome 使用浏览器扩展 ZIP。当前公开版本提供源码和扩展，正式 FPK 待开发者签名。[签名和分发说明](docs/release.md) · [扩展隐私说明](PRIVACY.md)
+**[下载 Chrome 右键扩展 1.1.5（ZIP）](https://github.com/steven754/inkpad-fnos/releases/download/v1.1.0/inkpad-menu-1.1.5.zip)** · [安装步骤](#文件管理器右键菜单) · [扩展隐私说明](PRIVACY.md)
+
+想在飞牛网页文件管理器里右键新建文件，需要在电脑的 Chrome 中安装扩展，并在 NAS 上启动墨页编辑器。只用墨页编辑或新建文件可以跳过扩展。NAS 应用使用 `.fpk` 格式，详见[签名和分发说明](docs/release.md)。
 
 在飞牛网页文件管理器的空白处右键，点 **新建文件夹** 下方的 **新建文件**，输入文件名即可创建并编辑。支持 `.env`、`compose.yaml`、`config.json`、无后缀的 `Dockerfile` 和自定义后缀。
 
@@ -17,7 +19,7 @@
 
 ### 文件管理器右键菜单
 
-下载 [通用浏览器扩展](https://github.com/steven754/inkpad-fnos/releases/latest)，解压到固定目录，或使用源码的 `extension/` 文件夹。
+下载 [inkpad-menu-1.1.5.zip](https://github.com/steven754/inkpad-fnos/releases/download/v1.1.0/inkpad-menu-1.1.5.zip)，解压到固定目录并保留该目录。也可以在 [v1.1.0 发布页](https://github.com/steven754/inkpad-fnos/releases/tag/v1.1.0) 的 Assets 中选择同名附件。应用版本与扩展版本独立。
 
 - 打开 `chrome://extensions/`，启用开发者模式，点「加载未打包的扩展程序」，选择包含 `manifest.json` 的扩展目录。
 - 刷新整个飞牛网页。扩展 1.1.5 自动支持 HTTP / HTTPS、内网 IP、本地或公网域名和自定义端口，不需要填写地址。Chrome 会显示所有网站的访问权限。脚本仅在顶层页面识别飞牛文件管理器元素，依赖同源的 `/app/inkpad` 网关。反向代理应保留飞牛根路径。浏览器对内部页面、受限页面及无痕模式的限制仍然适用。
@@ -45,7 +47,7 @@ FNPACK=/path/to/fnpack ./build.sh
 npm run smoke
 ```
 
-构建脚本依次运行格式处理单元测试、生成文件关联、构建前端、运行 Go 测试、交叉编译和打包。默认生成的 `inkpad.fpk` 是本地调试用的未签名包，请勿分发。已配置官方开发者签名时可设置 `SIGN=1` 构建签名包。项目尚未上架飞牛应用中心。
+构建脚本依次运行格式处理单元测试、生成文件关联、构建前端、运行 Go 测试、交叉编译和打包。默认生成的 `inkpad.fpk` 是本地调试用的未签名包，请勿分发。已配置官方开发者签名时可设置 `SIGN=1` 构建签名包。
 
 `npm run smoke` 需要本机已安装 Chrome，使用模拟网关和菜单测试创建、保存、多标签、预览、菜单顺序及目录传递。文档图片由此测试使用示例数据生成。
 

@@ -1,7 +1,7 @@
 appname=inkpad
-version=1.1.0
+version=1.1.2
 display_name=墨页编辑器
-desc=在授权目录内新建任意后缀的文件，支持纯文本、代码高亮、JSON 和 YAML 校验、Markdown 预览与多标签编辑。
+desc=直接在 NAS 上新建和编辑文本文件。支持自定义后缀、多标签、语法高亮、JSON 与 YAML 校验、Markdown 分屏预览。可从文件管理的「打开方式」进入，仅访问已授权的文件或目录。文件管理空白处右键新建需另装可选浏览器扩展。
 platform=x86
 source=thirdparty
 maintainer=steven754
@@ -12,4 +12,5 @@ os_min_version=1.2.0401
 micro_app=true
 ctl_stop=true
 checkport=false
-changelog=统一墨页打开方式，自动识别文件类型。缺少文件授权时申请对单个文件的访问权限，确认后重试打开。
+changelog=首页新增文件管理器右键扩展下载、安装指引和开发者项目链接。
+maintainer_url=https://github.com/steven754/inkpad-fnos
