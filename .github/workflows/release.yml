@@ -1,0 +1,40 @@
+name: Release FPK
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.23' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Download fnpack
+        run: |
+          curl -fsSL -o /tmp/fnpack https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64
+          chmod +x /tmp/fnpack
+      - name: Build frontend
+        run: |
+          npm ci
+          npm test
+          node entries.js
+          npm run build
+      - name: Build x86 and ARM
+        run: |
+          cd server && go test ./...
+          for arch in amd64 arm64; do
+            if [ "$arch" = amd64 ]; then plat=x86; else plat=arm; fi
+            CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags="-s -w" -o ../inkpad/app/inkpad .
+            sed -i "s/^platform.*/platform = $plat/" ../inkpad/manifest
+            /tmp/fnpack build --nosign -d ../inkpad
+            ver=$(sed -n 's/^version[[:space:]]*=[[:space:]]*//p' ../inkpad/manifest)
+            mv ../inkpad.fpk ../inkpad-$ver-$plat.fpk 2>/dev/null || mv ./*.fpk ../inkpad-$ver-$plat.fpk
+          done
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: '*.fpk'
+          generate_release_notes: true
